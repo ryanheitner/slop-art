@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://slop-art.com/sitemap.xml

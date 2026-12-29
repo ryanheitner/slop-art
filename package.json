@@ -1,0 +1,9 @@
+{
+  "name": "slop-art",
+  "private": true,
+  "description": "The Slop Art Manifesto, published at slop-art.com",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  }
+}

@@ -1,0 +1,168 @@
+:root {
+  --ink: #100e0b;
+  --paper: #f3ead7;
+  --muted: #cbbfa8;
+  --glow: #d6ff4a;
+  --seam: #ff5a36;
+  --rule: rgba(243, 234, 215, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+  color: var(--paper);
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(214, 255, 74, 0.12), transparent 55%),
+    radial-gradient(900px 500px at -10% 20%, rgba(255, 90, 54, 0.12), transparent 50%),
+    var(--ink);
+  font-family: "Newsreader", "Iowan Old Style", Palatino, serif;
+  font-size: 1.2rem;
+  line-height: 1.65;
+}
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  background: var(--glow);
+  color: var(--ink);
+  padding: 0.5rem 0.8rem;
+}
+
+.skip:focus {
+  top: 1rem;
+}
+
+.hero,
+.manifesto {
+  width: min(46rem, calc(100% - 2.5rem));
+  max-width: 100%;
+  margin: 0 auto;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.hero {
+  padding: 5.5rem 0 3rem;
+}
+
+.eyebrow {
+  margin: 0 0 1.5rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  color: var(--glow);
+}
+
+h1 {
+  margin: 0;
+  font-family: "Fraunces", "Times New Roman", serif;
+  font-weight: 700;
+  line-height: 0.9;
+}
+
+.kicker {
+  display: block;
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.word {
+  display: block;
+  margin: 0.15em 0;
+  font-size: clamp(5.2rem, 22vw, 9.5rem);
+  letter-spacing: -0.04em;
+  color: var(--paper);
+  text-shadow:
+    0 0 18px rgba(214, 255, 74, 0.55),
+    0 0 48px rgba(214, 255, 74, 0.22);
+}
+
+.hero-line {
+  max-width: 28rem;
+  margin: 1.8rem 0 0;
+  font-size: 1.35rem;
+  font-style: italic;
+  color: var(--muted);
+  overflow-wrap: break-word;
+}
+
+.manifesto {
+  padding: 0 0 6rem;
+}
+
+.manifesto p {
+  margin: 0 0 1.25rem;
+  overflow-wrap: break-word;
+}
+
+section {
+  margin-top: 3.2rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--rule);
+}
+
+h2 {
+  margin: 0 0 1.2rem;
+  font-family: "Fraunces", "Times New Roman", serif;
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+h2 span {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--seam);
+  font-size: 0.95rem;
+  letter-spacing: 0.18em;
+}
+
+.close {
+  margin-top: 3.5rem;
+  padding-top: 2.2rem;
+  border-top: 1px solid var(--rule);
+}
+
+.pour {
+  font-family: "Fraunces", "Times New Roman", serif;
+  font-size: clamp(1.7rem, 4vw, 2.3rem);
+  line-height: 1.25;
+}
+
+.live {
+  margin-top: 1.6rem;
+  font-family: "Fraunces", "Times New Roman", serif;
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  font-style: italic;
+  color: var(--glow);
+  text-shadow: 0 0 24px rgba(214, 255, 74, 0.35);
+}
+
+@media (max-width: 640px) {
+  body {
+    font-size: 1.08rem;
+  }
+
+  .hero {
+    padding-top: 3.5rem;
+  }
+
+  .hero,
+  .manifesto {
+    width: calc(100% - 2rem);
+  }
+}
