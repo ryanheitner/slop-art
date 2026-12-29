@@ -219,31 +219,6 @@ figure + section {
   text-wrap: balance;
 }
 
-.cello-cue {
-  margin: 0 0 1.4rem;
-}
-
-#cello-play {
-  appearance: none;
-  border: 1px solid rgba(244, 198, 122, 0.45);
-  background: transparent;
-  color: var(--glow);
-  font: italic 1.05rem/1.3 "Newsreader", Georgia, serif;
-  padding: 0.55rem 0.9rem;
-  cursor: pointer;
-}
-
-#cello-play:hover,
-#cello-play:focus-visible {
-  border-color: var(--glow);
-}
-
-.cello-status {
-  margin: 0.55rem 0 0;
-  color: var(--muted);
-  font-size: 0.98rem;
-}
-
 .manifesto p {
   margin: 0 0 1.25rem;
   overflow-wrap: break-word;
