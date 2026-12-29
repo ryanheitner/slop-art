@@ -12,7 +12,8 @@
   <meta property="og:title" content="The Slop Art Manifesto" />
   <meta property="og:description" content="They called it Slop. We accept the title. We will polish it and hang it in the gallery." />
   <meta property="og:url" content="https://slop-art.com/" />
-  <meta name="twitter:card" content="summary" />
+  <meta property="og:image" content="https://slop-art.com/art/glass-cello.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -22,65 +23,114 @@
 <body>
   <a class="skip" href="#manifesto">Skip to the manifesto</a>
 
-  <header class="hero">
-    <p class="eyebrow">slop-art.com</p>
+  <header class="cover">
+    <img src="/art/glass-cello.jpg" width="1280" height="720" fetchpriority="high" alt="A cellist in scarlet plays a glass cello beneath a shoal of silver fish." />
     <h1>
       <span class="kicker">The</span>
       <span class="word">Slop</span>
       <span class="kicker">Art Manifesto</span>
     </h1>
-    <p class="hero-line">We accept the title. We will polish it and hang it in the gallery.</p>
+    <small>The Glass Cello · AI-generated artwork</small>
   </header>
 
   <main id="manifesto">
     <article class="manifesto">
-      <p>They called it Impressionism to mock it. They called it Gothic to sneer at it. They called it Fauvism—wild beasts—to insult it. History likes to hand the future its best names through the clenched teeth of the past.</p>
-
+      <p>They called it Impressionism to mock it. They called it Gothic to sneer at it. They called the painters Fauves—wild beasts.</p>
+      <p>History likes to hand the future its best names through the clenched teeth of the past.</p>
       <p>Today, they call it Slop.</p>
-
       <p>We accept the title. We will polish it and hang it in the gallery.</p>
-
-      <p>Some of the people using the word are right. There is a flood of pictures nobody looked at before posting, songs nobody played twice, and words nobody cared enough to read. It was made without attention, and it would have been slop in oil paint or sheet music. We don't defend that. We are just taking its name.</p>
-
-      <p>Beneath the insult, though, there is an older fear. A machine arrives, and someone who spent ten years teaching their hands a craft wonders what they are for. We don't laugh at that fear. Some of us feel it, too. We make things anyway.</p>
-
+      <p>Some of the people using the word are right. There’s a flood of pictures nobody looked at before posting, songs nobody played twice, and words nobody cared enough to read. It would have been slop in oil paint or sheet music.</p>
+      <p>We don’t defend it. We’re taking its name.</p>
+      <p>Beneath the insult there’s an older fear. A machine arrives, and someone who spent ten years teaching their hands a craft wonders what those hands are for. We don’t laugh at that fear. Some of us feel it, too.</p>
+      <p>We make things anyway.</p>
       <section>
         <h2><span>I.</span> Overflow, Then Choose</h2>
-        <p>For centuries, art was priced by how much it hurt. A year of painting was noble; a second of conjuring was cheap. We believe imagination should overflow like a broken hydrant. Make a thousand versions of the dream. Say yes to every strange impulse.</p>
+        <p>A year of painting is no guarantee of a good painting. Neither is a second of conjuring.</p>
+        <p>Let imagination overflow like a broken hydrant. Make a thousand versions of the dream. Say yes to every strange impulse. Follow the ridiculous idea until it becomes beautiful, or until it becomes ridiculous enough to keep.</p>
         <p>Then throw away nine hundred and ninety-nine.</p>
-        <p>The machine says yes to everything. No is the human's half of the work. The thousand cost almost nothing. The one costs an argument with yourself, and everything else you liked.</p>
+        <p class="refrain">The machine says yes to everything. No is the human’s half of the work.</p>
+        <p>The thousand cost almost nothing. The one costs an argument with yourself, and everything else you liked.</p>
       </section>
 
-      <section>
+      <figure>
+        <img loading="lazy" src="/art/nine-hundred.jpg" width="1280" height="720" alt="A radiant smiling sun painting reigns on a brightly painted pedestal beneath a swirling yellow and blue sky, surrounded by hundreds of colorful pop-art busts, figurines, and tiny framed paintings bowing inward." />
+        <figcaption>Nine Hundred and Ninety-Nine</figcaption>
+      </figure>
+
+      <section id="longing">
         <h2><span>II.</span> The Longing Is Ours</h2>
-        <p>A neural network idling in a data center does not ache. It does not grieve, or laugh at a stupid joke, or wonder what a melody would sound like played underwater on a glass cello. It has no longing until a human hands it one.</p>
-        <p>When they ask what a human is for, the answer is simple: for wanting the cello. For hearing that the first forty-two attempts are wrong, and demanding a forty-third.</p>
+        <p>A neural network idling in a data center does not ache. It does not grieve, laugh at a stupid joke, or lie awake wondering what a melody would sound like played underwater on a glass cello.</p>
+        <div class="cello-cue">
+          <button type="button" id="cello-play" hidden>Play the glass cello</button>
+          <p class="cello-status" id="cello-status" hidden></p>
+        </div>
+        <audio id="cello-audio" preload="auto">
+          <source src="/audio/underwater-cello.mp3" type="audio/mpeg" />
+        </audio>
+        <p>When they ask what a human is for, the answer is simple.</p>
+        <p class="refrain">For wanting the cello.</p>
+        <p>For hearing that the first forty-two attempts are wrong and demanding a forty-third.</p>
+        <p>For knowing, when it finally plays, whose funeral it belongs at.</p>
       </section>
 
       <section>
         <h2><span>III.</span> Keep the Seams</h2>
-        <p>Detectives zoom in on the melting edge, the impossible shadow, the strange harmonic shimmer in a generated voice, and cry fraud. We call those seams brushstrokes. Oil has impasto, vinyl has crackle, film has grain, and Slop has the dream-logic of the latent space, where a staircase can go up in both directions.</p>
-        <p>One rule: an accident you didn't notice is a mistake. An accident you noticed, loved, and kept is a style.</p>
+        <p>Detectives zoom in on the melting edge, the impossible shadow, the strange harmonic shimmer in a generated voice, and cry fraud. We call those seams brushstrokes.</p>
+        <p>Oil has impasto. Vinyl has crackle. Film has grain. Slop has the dream-logic of the latent space, where a staircase can go up in both directions and the sea occasionally forgets which way is down.</p>
+        <p>One rule: an accident you didn’t notice is a mistake. An accident you noticed, loved, and kept is a style.</p>
+      </section>
+
+      <figure class="plate">
+        <img loading="lazy" src="/art/staircase.jpg" width="1152" height="864" alt="Red laundry hangs between impossible staircases over a blue sea." />
+        <figcaption>The Staircase</figcaption>
+      </figure>
+
+      <section>
+        <h2><span>IV.</span> Nobody Begins Empty</h2>
+        <p>Every painter has a museum behind their eyes. Every musician carries a graveyard of melodies. Every writer is haunted by sentences they can no longer remember reading.</p>
+        <figure class="plate">
+          <img loading="lazy" src="/art/museum.jpg" width="1152" height="864" alt="Tiny visitors wander through illuminated galleries inside a cracked marble head." />
+          <figcaption>The Museum Behind Our Eyes</figcaption>
+        </figure>
+        <p>We are made of other people’s work.</p>
+        <p>That doesn’t make other people’s work ours to take. A painter walking through a museum and a company feeding a million paintings into a machine owe different things to the people on the walls.</p>
+        <p>Ask permission. Give credit. Pay people for their work.</p>
+        <p>We have no ambition to make another painting by a dead painter. We want to make something the dead painter might have stayed up all night looking at.</p>
       </section>
 
       <section>
-        <h2><span>IV.</span> No Velvet Rope in the Kitchen</h2>
+        <h2><span>V.</span> No Velvet Rope in the Kitchen</h2>
         <p>A memory can become a song before lunch, an album cover by three, and a short film by the time the dishes are done. The person making it may never have held a brush or sung in key. They just had an idea and refused to leave it alone.</p>
+        <p>How many symphonies died in people who couldn’t read music? How many paintings were buried with people who never learned to draw?</p>
+        <p>We’d like to hear them. We’d like to see them.</p>
         <p>And if you gave your life to the brush, the guitar, or the cello, pull up a chair. You will probably play this machine better than we do.</p>
       </section>
 
+      <figure>
+        <img loading="lazy" src="/art/kitchen.jpg" width="1280" height="720" alt="An elderly woman stirs her tea while an orchestra plays in her kitchen." />
+        <figcaption>The Kitchen Symphony</figcaption>
+      </figure>
+
       <section>
-        <h2><span>V.</span> No Disguises</h2>
+        <h2><span>VI.</span> No Disguises</h2>
         <p>We say we used a machine, and we say it before anyone asks. This manifesto was written with two of them.</p>
-        <p>We aren't begging to be let into anybody's museum. We ask one thing of the work: did it move the person who made it? If it didn't, it goes in the bin with the other nine hundred and ninety-nine. If it did, we put it out into the world—and you can decide whether it makes you dance, or stare twice at a sky that shouldn't exist.</p>
+        <p>We sign our names to what we keep. If the joke is cruel, the likeness stolen, or the song dull, the machine doesn’t take the blame.</p>
+        <p>We ask one thing of the work before we let it out of the kitchen: did it move the person who made it?</p>
+        <p>If it didn’t, it goes in the bin with the other nine hundred and ninety-nine. If it did, we put it out into the world—and you can decide whether it makes you dance, remember someone, or stare twice at a sky that shouldn’t exist.</p>
         <p>We are here to make noise, to bend light, to play the machine like an electric guitar plugged straight into everyone who ever sang.</p>
       </section>
 
       <footer class="close">
         <p class="pour">Pour it thick. Make it weird. Make it glow. Keep one.</p>
+        <figure>
+          <img loading="lazy" src="/art/last-sky.jpg" width="1280" height="720" alt="A solitary figure faces a sky of thick swirling blue, vermilion and gold paint." />
+          <figcaption>The Last Sky</figcaption>
+        </figure>
         <p class="live">Long live the Slop.</p>
+        <small>All six illustrations were generated with AI.</small>
       </footer>
     </article>
   </main>
+  <script src="/manifesto.js" defer></script>
 </body>
 </html>
