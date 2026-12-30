@@ -290,3 +290,217 @@ h2 span {
     width: calc(100% - 2rem);
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Wet paint. Applies only while paint.js is drawing (html.wet).       */
+/* ------------------------------------------------------------------ */
+
+main .manifesto {
+  font-size: clamp(1.2rem, 1.75cqw, 1.5rem);
+  line-height: 1.6;
+}
+
+.manifesto h2 {
+  width: min(92cqw, 76rem);
+  margin: 0 0 clamp(2rem, 5vw, 4rem) calc(50% - min(46cqw, 38rem));
+  font-size: clamp(2.9rem, 9.5cqw, 8.5rem);
+  font-weight: 900;
+  line-height: 0.94;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.manifesto h2 span {
+  margin-bottom: 0.1em;
+  font-size: 0.5em;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.manifesto > section {
+  margin-top: clamp(6rem, 14vw, 12rem);
+  padding-top: 0;
+  border: 0;
+}
+
+.manifesto .refrain,
+.manifesto .pour {
+  width: min(92cqw, 62rem);
+  margin: clamp(3rem, 8vw, 6rem) 0 clamp(3rem, 8vw, 6rem) calc(50% - min(46cqw, 31rem));
+  font-size: clamp(2.1rem, 6.2cqw, 4.9rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.close {
+  border: 0;
+}
+
+.wet .scene {
+  position: relative;
+  left: auto;
+  transform: none;
+  width: 100cqw;
+  max-width: none;
+  height: 175svh;
+  margin: clamp(4rem, 10vw, 8rem) calc(50% - 50cqw);
+}
+
+.wet .cover.scene {
+  display: block;
+  width: 100%;
+  height: 190svh;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.wet .thousand.scene {
+  height: 420svh;
+}
+
+.wet .stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.wet .stage canvas,
+.wet .stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+.wet .stage img {
+  object-fit: cover;
+  z-index: 0;
+  mask-image: none;
+}
+
+.wet .manifesto .stage img,
+.wet .live-paint .stage img {
+  opacity: 0;
+}
+
+.wet .stage canvas {
+  z-index: 1;
+  cursor: crosshair;
+}
+
+.wet .stage figcaption,
+.wet .stage small {
+  position: absolute;
+  z-index: 2;
+  right: clamp(1.2rem, 4vw, 3.5rem);
+  bottom: 1.8svh;
+  margin: 0;
+  color: var(--paper);
+  text-shadow: 0 1px 10px var(--ink), 0 0 3px var(--ink);
+  opacity: var(--shown, 0);
+  pointer-events: none;
+}
+
+.wet .cover small {
+  opacity: calc(1 - var(--gone, 0));
+}
+
+.wet .cover h1 {
+  position: absolute;
+  z-index: 2;
+  left: 4.5vw;
+  top: 47%;
+  margin: 0;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.wet .cover .word {
+  margin: 0;
+  color: transparent;
+  font-size: min(21vw, 48svh);
+  font-weight: 900;
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.wet .cover .kicker {
+  color: var(--paper);
+  font-size: clamp(1.3rem, 2.9vw, 3rem);
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 14px rgba(8, 15, 21, 0.8);
+  opacity: calc(1 - var(--gone, 0));
+}
+
+.wet .cover .word + .kicker {
+  margin-top: clamp(2.6rem, 6.5vw, 6rem);
+}
+
+/* The last line rises over the pinned sky and settles on the dark water. */
+.wet .close .scene {
+  height: 200svh;
+  margin-bottom: 0;
+}
+
+.wet .close .live {
+  position: relative;
+  z-index: 3;
+  width: 96cqw;
+  margin: -24svh calc(50% - 48cqw) 0;
+  height: 24svh;
+  color: var(--paper);
+  font-size: clamp(2.4rem, 9.4cqw, 9rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-shadow: 0 2px 26px rgba(8, 15, 21, 0.85);
+  pointer-events: none;
+}
+
+@media (max-width: 640px), (orientation: portrait) {
+  .wet .cover h1 {
+    top: auto;
+    bottom: 17svh;
+    left: 5vw;
+    transform: none;
+  }
+
+  .wet .cover .word {
+    font-size: 30vw;
+  }
+
+  .wet .cover .kicker {
+    font-size: 6.4vw;
+  }
+
+  .wet .cover .word + .kicker {
+    margin-top: 11vw;
+  }
+
+  .wet .cover small {
+    margin: 0;
+    left: 5vw;
+    right: auto;
+  }
+}
+
+/* If painting stops part-way (lost GPU), fall back to the plain page. */
+html:not(.wet) .stage {
+  display: contents;
+}
+
+html:not(.wet) .stage canvas {
+  display: none;
+}
+
+html:not(.wet) .manifesto :is(h2, .refrain, .pour) {
+  filter: none !important;
+  opacity: 1 !important;
+}
