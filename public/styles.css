@@ -266,6 +266,65 @@ h2 span {
   }
 }
 
+.film {
+  position: relative;
+  width: min(92cqw, 76rem, 150svh);
+  aspect-ratio: 16 / 9;
+  margin: clamp(3rem, 8vw, 7rem) auto clamp(1rem, 3vw, 3rem);
+  background: #000;
+  box-shadow: 0 2rem 6rem rgba(0, 0, 0, 0.6);
+}
+
+.film a,
+.film img,
+.film iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.film a:focus-visible {
+  outline: 3px solid var(--glow);
+  outline-offset: 6px;
+}
+
+.film img {
+  object-fit: cover;
+}
+
+/* Sits low so the poster's horse stays in view. */
+.play {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: clamp(4.2rem, 10cqw, 8.5rem);
+  aspect-ratio: 1;
+  border-radius: 58% 42% 47% 53% / 46% 55% 45% 54%;
+  background: var(--seam);
+  color: var(--paper);
+  transform: translate(-50%, 35%);
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), border-radius 0.5s;
+}
+
+.play svg {
+  width: 50%;
+  fill: currentColor;
+}
+
+.film a:hover .play {
+  transform: translate(-50%, 35%) scale(1.12) rotate(4deg);
+  border-radius: 44% 56% 55% 45% / 56% 44% 56% 44%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play {
+    transition: none;
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Wet paint. Applies only while paint.js is drawing (html.wet).       */
 /* ------------------------------------------------------------------ */
