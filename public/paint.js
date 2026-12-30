@@ -9,6 +9,8 @@
  *
  * One GL context draws everything; results are copied into a plain 2D canvas
  * inside each scene so pictures stay locked to the page while scrolling.
+ * Only the title picture and the last one are wet. In between, each picture has
+ * its own trick: a thousand tiles, an endless staircase, a lantern, and strings.
  * Without WebGL2, or with reduced motion, the ordinary page is left as it is.
  */
 (() => {
@@ -38,14 +40,14 @@
   // focus: crop position, wide screens; pan: horizontal crop travel, tall screens.
   const ART = {
     "glass-cello": {
-      kind: 0, focus: [0.5, 0.35], pan: [0.78, 0.84], amp: 0.03, speed: 0.13,
+      fx: "wet", kind: 0, focus: [0.5, 0.35], pan: [0.78, 0.84], amp: 0.03, speed: 0.13,
       drift: (x, y) => [x - 0.72, (y - 0.42) * 0.8],
       mask: (x, y, r, g, b) =>
         clamp((r - Math.max(g, b)) / 70) * Math.max(step(0.77, 0.86, x), step(0.6, 0.72, y)) *
         (1 - gauss(x, y, 0.665, 0.55, 0.08, 0.2)),
     },
     "nine-hundred": {
-      kind: 1, focus: [0.5, 0.4], pan: [0.5, 0.5], amp: 0.05, speed: 0.16,
+      fx: "tiles", kind: 1, focus: [0.5, 0.4], pan: [0.5, 0.5], amp: 0.05, speed: 0.16,
       vortices: [
         [0.09, 0.13, 0.12, 1], [0.195, 0.3, 0.08, -1], [0.327, 0.345, 0.07, 1], [0.32, 0.12, 0.14, -1],
         [0.59, 0.09, 0.08, 1], [0.66, 0.22, 0.08, -1], [0.7, 0.085, 0.06, 1], [0.76, 0.36, 0.07, 1],
@@ -58,20 +60,20 @@
       },
     },
     "staircase": {
-      kind: 2, focus: [0.5, 0.3], pan: [0.25, 0.75], amp: 0.055, speed: 0.13,
+      fx: "endless", kind: 2, focus: [0.5, 0.5], pan: [0.5, 0.5], amp: 0.055, speed: 0.13,
       vortices: [[0.56, 0.135, 0.5, 1]],
       mask: (x, y) => step(0.34, 0.2, y) * (1 - gauss(x, y, 0.487, 0.29, 0.1, 0.07)) * (1 - gauss(x, y, 0.87, 0.28, 0.1, 0.09)),
     },
     "museum": {
-      kind: 4, focus: [0.5, 0.35], pan: [0.45, 0.62], amp: 0, speed: 0.1,
+      fx: "lantern", kind: 4, focus: [0.5, 0.35], pan: [0.45, 0.62], amp: 0, speed: 0.1,
       mask: () => 0,
     },
     "kitchen": {
-      kind: 3, focus: [0.5, 0.4], pan: [0.12, 0.85], amp: 0, speed: 0.1,
+      fx: "strings", kind: 3, focus: [0.5, 0.4], pan: [0.12, 0.85], amp: 0, speed: 0.1,
       mask: () => 0,
     },
     "last-sky": {
-      kind: 5, focus: [0.5, 0.75], pan: [0.2, 0.7], amp: 0.05, speed: 0.13,
+      fx: "wet", kind: 5, focus: [0.5, 0.75], pan: [0.2, 0.7], amp: 0.05, speed: 0.13,
       vortices: [[0.36, 0.42, 0.3, -1], [0.78, 0.45, 0.2, 1], [0.1, 0.62, 0.16, 1]],
       drift: () => [0.55, -0.25],
       mask: (x, y) => step(0.74, 0.62, y),
@@ -154,7 +156,7 @@
   in vec2 uv; out vec4 o;
   uniform sampler2D art, flow, map, word, skin;
   uniform vec4 crop; uniform vec2 px, light;
-  uniform float asp, time, amp, speed, edge, drip, top, lit;
+  uniform float asp, time, amp, speed, edge, drip, lit, sweep;
   uniform int kind, drips; uniform vec4 wordBox; uniform float wordUnit, melt, birth;
   uniform vec4 drop[12];
 
@@ -192,9 +194,23 @@
       float b=r*(1.+.5*smoothstep(edge,edge+l,p.y));
       d=smin(d,length(p-vec2(x,y))-b,.035);
     }
-    float up=top*(.018+.03*fbm(vec2(p.x*7.,2.))+.012*noise(vec2(p.x*60.,p.y*8.)))-p.y;
-    return max(d,mix(-1.,up,top));
+    return d;
   }
+  /* --- seven loaded brushstrokes, side to side, the hairs running dry at the ends --- */
+  float brushed(vec2 p){
+    float d=1.;
+    for(float i=0.;i<7.;i++){
+      float t=clamp(sweep*3.4-i*.4,0.,1.); if(t<=0.) continue; t=1.-(1.-t)*(1.-t);
+      float x=mod(i,2.)<.5?p.x:asp-p.x;
+      float y=p.y-(.055+i*.135)-.025*sin(x*2.2+i*2.)+(x/asp-.5)*.03;
+      float hair=noise(vec2(p.y*170.,i*9.))*.6+noise(vec2(p.y*420.,x*2.))*.4;
+      float front=t*(asp+.75)-.35;
+      float b=max(abs(y)-.088-.012*noise(vec2(x*9.,i)),x-front+hair*.3);
+      d=min(d,max(b,-x-.02+hair*.03));
+    }
+    return d;
+  }
+  float outline(vec2 p){ return sweep>=0.?brushed(p):curtain(p); }
 
   /* --- the word --- */
   float letters(vec2 p){
@@ -225,7 +241,7 @@
   void main(){
     vec2 s=vec2(uv.x,1.-uv.y), k=vec2(asp,1.), p=s*k;
     vec4 m=texture(map,s);
-    float cut=curtain(p+m.xy*.25);
+    float cut=edge>1.5?-1.:outline(p+m.xy*.25);
     float cover=1.-smoothstep(-px.y,px.y,cut);
     float wd=1., wordA=0.;
     if(drips>0 && p.y>wordBox.y-.12 && p.y<wordBox.y+wordBox.w+.9 && p.x>wordBox.x-.1 && p.x<wordBox.x+wordBox.z+.1)
@@ -305,7 +321,7 @@
 
     /* lip of the pour */
     if(cut>-.02){
-      float R=.016, d=clamp(-cut/R,0.,1.); vec2 dg=vec2(curtain(p+vec2(.002,0.))-cut,curtain(p+vec2(0.,.002))-cut)/.002;
+      float R=.016, d=clamp(-cut/R,0.,1.); vec2 dg=vec2(outline(p+vec2(.002,0.))-cut,outline(p+vec2(0.,.002))-cut)/.002;
       vec3 ln=normalize(vec3(dg*(1.-d)*1.1,.35+d));
       c*=mix(.62+.5*max(dot(ln,L0),0.),1.,d);
       c+=vec3(1.,.95,.85)*pow(max(dot(ln,normalize(L0+vec3(0,0,1))),0.),40.)*(1.-d)*.55;
@@ -337,6 +353,105 @@
       rgb=mix(rgb,col,wordA); al=max(al,wordA);
     }
     o=vec4(clamp(rgb,0.,1.),al);
+  }`;
+
+  const TRICK = `#version 300 es
+  precision highp float; precision highp sampler2D;
+  in vec2 uv; out vec4 o;
+  uniform sampler2D src; uniform int trick, count;
+  uniform float asp, ia, time, held, enter, lod; uniform vec4 crop; uniform vec2 px, light;
+  uniform float pluck[48];
+  const float PI=3.14159265;
+  float hash(float n){ return fract(sin(n*127.1)*43758.5453); }
+  float luma(vec3 c){ return dot(c,vec3(.3,.59,.11)); }
+  vec3 at(vec2 s){ return texture(src,vec2(s.x,1.-s.y)).rgb; }
+
+  /* The opening in the staircase holds the whole picture, upside down, for ever. */
+  const float S=.38; const vec2 C=vec2(.4965,.498);
+  float side(vec2 p, vec2 a, vec2 b){ vec2 d=normalize(b-a); return d.x*(p.y-a.y)-d.y*(p.x-a.x); }
+  float gap(vec2 i){
+    vec2 p=i*vec2(1152.,864.);
+    vec2 t=vec2(573.,283.), r=vec2(722.,420.), b=vec2(588.,578.), l=vec2(420.,408.);
+    return min(min(side(p,t,r),side(p,r,b)),min(side(p,b,l),side(p,l,t)));
+  }
+  vec3 endless(vec2 s){
+    float z=held*2.; float turn=(floor(z)+smoothstep(.2,1.,fract(z)))*PI;
+    vec2 k=vec2(ia,1.), q=(crop.xy+s*crop.zw-C)*k*pow(S,z);
+    float a=cos(turn), b=sin(turn); q=mat2(a,b,-b,a)*q;
+    vec3 col=vec3(0.); float left=1.;
+    for(int i=0;i<6;i++){
+      vec2 p=q/k+C; float g=gap(p);
+      vec3 c=textureLod(src,vec2(p.x,1.-p.y),max(0.,lod+(float(i)-z)*-log2(S))).rgb;
+      float m=smoothstep(0.,7.,g);
+      float wash=smoothstep(.12,.3,c.r-max(c.g,c.b))*step(p.y,.48);
+      m*=1.-wash*.95;
+      c*=1.-.45*smoothstep(-26.,0.,g)*(1.-m)*step(g,1.);
+      col+=left*(1.-m)*c; left*=m;
+      if(left<.01) break;
+      q=-q/S;
+    }
+    return col;
+  }
+
+  /* A museum after closing time. */
+  vec3 lantern(vec2 s){
+    vec2 i=crop.xy+s*crop.zw;
+    vec2 e=(i-vec2(.55,.5))/vec2(.46,.6); float dome=sqrt(max(0.,1.-dot(e,e)));
+    vec2 t=s-(light-.5)*dome*vec2(.022,.03)*1.3;
+    vec3 c=at(t); vec2 d=px*1.5; float l=luma(c);
+    vec3 n=normalize(vec3(-(luma(at(t+vec2(d.x,0.)))-l)*3.-e.x*.55*dome,-(luma(at(t+vec2(0.,d.y)))-l)*3.-e.y*.55*dome,1.));
+    vec2 v=(light-s)*vec2(asp,1.); float r2=dot(v,v);
+    float glow=max(dot(n,normalize(vec3(v,.26))),0.)/(1.+r2*17.)*(.94+.06*sin(time*9.)*sin(time*5.3));
+    float room=smoothstep(.12,.4,c.r-c.b)*smoothstep(.40,.45,i.x)*(1.-smoothstep(.77,.81,i.x))*smoothstep(.13,.18,i.y)*(1.-smoothstep(.73,.79,i.y));
+    float on=0., all=0.;
+    for(float f=0.;f<3.;f++){
+      float h=clamp((held-.1-f*.15)/.055,0.,1.);
+      h*=h<1.?step(.42,hash(floor(time*22.)+f*7.)+h*.6):1.;
+      float y=.665-f*.185; all+=h/3.;
+      on+=h*(1.-smoothstep(.085,.115,abs(i.y-y)));
+    }
+    on=min(on,1.);
+    vec3 dark=c*vec3(.028,.045,.07);
+    vec3 col=dark+c*vec3(1.45,1.12,.74)*glow*1.35;
+    col+=c*room*on*vec3(1.3,1.12,.9);
+    vec2 w=(i-vec2(.6,.44))*vec2(ia,1.);
+    col+=c*(1.-room)*vec3(1.,.62,.28)*all*exp(-dot(w,w)*7.)*.8;
+    float dawn=smoothstep(.62,.85,held);
+    col=mix(col,c*(.86+.5*glow),dawn);
+    col+=vec3(1.,.74,.36)*exp(-r2*420.)*.55*(1.-dawn*.7);
+    return col;
+  }
+
+  /* Every strip of the picture is a string. */
+  vec3 strings(vec2 s){
+    float n=float(count), X=s.x*n; vec3 col=vec3(.031,.059,.082); 
+    float id=floor(X);
+    for(float j=-1.;j<=1.;j++){
+      float i=id+j; if(i<0.||i>=n) continue;
+      float a=pluck[int(i)], f=34.-22.*i/n;
+      float bend=sin(s.y*PI)*sin(time*f+i)+.35*sin(s.y*PI*3.)*sin(time*f*2.1+i);
+      float move=a*bend*.85;
+      float show=clamp(enter*.5+held*2.3-.38-.45*hash(i+2.),0.,1.); show=show*show*(3.-2.*show);
+      float wide=mix(.035+.03*(1.-i/n),.53,show);
+      float x=X-(i+.5)-move, edge=px.x*n;
+      float in_=1.-smoothstep(wide-edge,wide+edge*.5,abs(x));
+      if(in_<=0.) continue;
+      vec3 pic=at(vec2((i+.5+x)/n,s.y));
+      float round_=sqrt(max(0.,1.-pow(x/wide,2.)));
+      vec3 gut=mix(vec3(.62,.42,.2),vec3(1.,.86,.56),round_)*(.35+.65*round_)+a*vec3(.5,.35,.15);
+      vec3 c=mix(gut,pic,smoothstep(.1,.55,show));
+      float loose=clamp(a*2.5,0.,1.);
+      c*=mix(1.,.62+.5*round_,max(loose,1.-show)*step(.1,show));
+      c+=vec3(1.,.8,.45)*a*.16*round_;
+      col=mix(col,c,in_);
+    }
+    return col;
+  }
+
+  void main(){
+    vec2 s=vec2(uv.x,1.-uv.y);
+    vec3 c=trick==0?endless(s):trick==1?lantern(s):strings(s);
+    o=vec4(clamp(c,0.,1.),1.);
   }`;
 
   const TILE_V = `#version 300 es
@@ -410,7 +525,7 @@
     P = {
       advect: program(QUAD, ADVECT), diverge: program(QUAD, DIVERGE), pressure: program(QUAD, PRESSURE),
       project: program(QUAD, PROJECT), carry: program(QUAD, CARRY), paint: program(QUAD, PAINT),
-      tile: program(TILE_V, TILE_F),
+      tile: program(TILE_V, TILE_F), trick: program(QUAD, TRICK),
     };
   } catch (error) {
     console.error("paint:", error);
@@ -446,6 +561,16 @@
     gl.clear(gl.COLOR_BUFFER_BIT);
     return { t, f, w, h };
   };
+  // an ordinary colour buffer, for pictures that are painted first and then played with
+  const picture = (w, h) => {
+    const t = texture(gl.LINEAR_MIPMAP_LINEAR);
+    gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.RGBA8, w, h);
+    const f = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    return { t, f, w, h };
+  };
+  const dry = target(1, 1);                          // "nothing has moved"
   const pair = (w, h) => ({ a: target(w, h), b: target(w, h), swap() { [this.a, this.b] = [this.b, this.a]; } });
   const free = (s) => s && [s.vel.a, s.vel.b, s.prs.a, s.prs.b, s.map.a, s.map.b, s.div].forEach((x) => {
     gl.deleteTexture(x.t);
@@ -556,10 +681,11 @@
     canvas.setAttribute("aria-hidden", "true");
     stage.append(canvas, ...host.childNodes);
     host.append(stage);
-    host.classList.add("scene");
+    host.classList.add("scene", `fx-${ART[name].fx}`);
     return {
       host, stage, canvas, name, hero, spec: ART[name], cx: canvas.getContext("2d"),
-      art: null, sim: null, born: 0, force: null, blob: null, w: 0, h: 0, thousand: name === "nine-hundred",
+      art: null, sim: null, born: 0, force: null, blob: null, w: 0, h: 0, thousand: ART[name].fx === "tiles",
+      wet: ART[name].fx === "wet", buf: null, pluck: new Float32Array(48),
     };
   };
 
@@ -667,7 +793,7 @@
   addEventListener("click", (e) => {
     if (e.target.closest("a, button")) return;
     const s = sceneAt(e.clientX, e.clientY);
-    if (!s) return;
+    if (!s || !s.wet) return;
     const r = s.stage.getBoundingClientRect();
     s.blob = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, 0.045 + Math.random() * 0.03, hue++ % 5];
   });
@@ -716,7 +842,7 @@
 
   const cropFor = (s, travel) => {
     const a = s.w / s.h, { ia } = s.art, tall = a < 1;
-    const zoom = s.thousand ? 1 : 1.03 + 0.05 * (1 - travel);
+    const zoom = s.thousand || s.spec.fx === "endless" ? 1 : 1.03 + 0.05 * (1 - travel);
     const sw = (a > ia ? 1 : a / ia) / zoom, sh = (a > ia ? ia / a : 1) / zoom;
     const [p0, p1] = s.spec.pan;
     const fx = tall ? p0 + (p1 - p0) * ease(travel) : s.spec.focus[0], fy = s.spec.focus[1];
@@ -736,21 +862,34 @@
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.SCISSOR_TEST);
 
-    const reveal = s.thousand || s.hero ? 1 : clamp(enter * 0.72 + held * 1.5 - 0.12);
+    const reveal = s.hero || !s.wet ? 1 : clamp(enter * 0.55 + held * 1.1 - 0.15);
+    const trick = { endless: 0, lantern: 1, strings: 2 }[s.spec.fx];
     const living = !s.thousand || held > 0.74;
+    const crop = cropFor(s, travel);
+    if (trick !== undefined) {
+      // the staircase needs its whole picture, not just the part on screen
+      const [bw, bh] = trick === 0 ? [s.art.img.naturalWidth, s.art.img.naturalHeight] : [W, H];
+      if (!s.buf || s.buf.w !== bw || s.buf.h !== bh) {
+        if (s.buf) { gl.deleteTexture(s.buf.t); gl.deleteFramebuffer(s.buf.f); }
+        s.buf = picture(bw, bh);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, s.buf.f);
+      gl.viewport(0, 0, bw, bh);
+    }
+    const whole = trick === 0;
     if (living) {
       use(P.paint);
-      tex("art", 0, s.art.t); tex("flow", 1, s.art.flow); tex("map", 2, s.sim.map.a.t);
+      tex("art", 0, s.art.t); tex("flow", 1, s.art.flow); tex("map", 2, s.wet ? s.sim.map.a.t : dry.t);
       const hasWord = s.hero && word && s.skin;
       tex("word", 3, hasWord ? word.t : s.art.t); tex("skin", 4, hasWord ? s.skin.t : s.art.t);
-      gl.uniform4f(U.crop, ...cropFor(s, travel));
-      gl.uniform2f(U.px, 1 / W, 1 / H);
+      gl.uniform4f(U.crop, ...(whole ? [0, 0, 1, 1] : crop));
+      gl.uniform2f(U.px, whole ? 1 / s.buf.w : 1 / W, whole ? 1 / s.buf.h : 1 / H);
       gl.uniform2f(U.light, (pointer.x - rect.left) / rect.width, (pointer.y - rect.top) / rect.height);
-      gl.uniform1f(U.asp, a); gl.uniform1f(U.time, time); gl.uniform1f(U.amp, s.spec.amp); gl.uniform1f(U.speed, s.spec.speed);
-      gl.uniform1f(U.lit, pointer.lit); gl.uniform1i(U.kind, s.spec.kind);
-      gl.uniform1f(U.edge, s.hero ? 0.9 : -0.16 + 1.06 * reveal);
-      gl.uniform1f(U.drip, 0.55 + 0.35 * reveal);
-      gl.uniform1f(U.top, s.hero ? 0 : 1);
+      gl.uniform1f(U.asp, whole ? s.art.ia : a); gl.uniform1f(U.time, time); gl.uniform1f(U.amp, s.spec.amp); gl.uniform1f(U.speed, s.spec.speed);
+      gl.uniform1f(U.lit, trick === undefined ? pointer.lit : 0); gl.uniform1i(U.kind, s.spec.kind);
+      gl.uniform1f(U.edge, s.hero ? 0.9 : s.wet ? 0 : 2);
+      gl.uniform1f(U.drip, 0.9);
+      gl.uniform1f(U.sweep, s.wet && !s.hero ? reveal : -1);
       gl.uniform1i(U.drips, hasWord ? word.drops.length : 0);
       if (hasWord) {
         const birth = 1 - (1 - clamp((now - s.born) / 1700)) ** 3;
@@ -760,6 +899,21 @@
         gl.uniform4fv(U.drop, d); gl.uniform4f(U.wordBox, ...word.box); gl.uniform1f(U.wordUnit, word.unit);
         gl.uniform1f(U.melt, held); gl.uniform1f(U.birth, birth);
       }
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    if (trick !== undefined) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, W, H);
+      use(P.trick);
+      tex("src", 0, s.buf.t);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.uniform1i(U.trick, trick); gl.uniform1i(U.count, s.count || 48); gl.uniform1fv(U.pluck, s.pluck);
+      gl.uniform1f(U.asp, a); gl.uniform1f(U.ia, s.art.ia); gl.uniform1f(U.time, time);
+      gl.uniform1f(U.held, held); gl.uniform1f(U.enter, enter);
+      gl.uniform1f(U.lod, Math.log2((crop[3] * s.buf.h) / H));
+      gl.uniform4f(U.crop, ...crop); gl.uniform2f(U.px, 1 / W, 1 / H);
+      gl.uniform2f(U.light, ...(s.lamp || [0.5, 0.4]));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
@@ -819,6 +973,34 @@
     }
   };
 
+  /* ------------------------------------------- lantern and string input */
+
+  const play = (s, r, dt, time, idle) => {
+    const inside = !idle && pointer.y >= r.top && pointer.y <= r.bottom;
+    const x = (pointer.x - r.left) / r.width, y = (pointer.y - r.top) / r.height;
+    if (s.spec.fx === "lantern") {
+      const goal = inside ? [x, y] : [0.5 + 0.3 * Math.sin(time * 0.5), 0.45 + 0.2 * Math.sin(time * 0.83 + 1)];
+      s.lamp = s.lamp || goal;
+      s.lamp = s.lamp.map((v, i) => v + (goal[i] - v) * Math.min(1, dt * 7));
+    }
+    if (s.spec.fx === "strings") {
+      const n = (s.count = s.w > s.h ? 48 : 22);
+      const decay = Math.exp(-dt * 1.5);
+      for (let i = 0; i < n; i++) s.pluck[i] *= decay;
+      const hit = (i, v) => { if (i >= 0 && i < n) s.pluck[i] = Math.max(s.pluck[i], v); };
+      if (inside) {
+        const from = ((pointer.px - r.left) / r.width) * n, to = x * n;
+        const force = clamp(Math.abs(to - from) * 0.5 + 0.25, 0, 1);
+        for (let e = Math.ceil(Math.min(from, to) - 0.5); e < Math.max(from, to) - 0.5; e++) hit(e, force);
+      } else {
+        // the orchestra keeps playing: a soft run up and down the strings
+        s.beat = (s.beat || 0) + dt * n * 0.28;
+        const at = Math.floor(s.beat) % (2 * n);
+        hit(at < n ? at : 2 * n - 1 - at, 0.32);
+      }
+    }
+  };
+
   /* ---------------------------------------------------------------- loop */
 
   let last = 0, lastY = scrollY, push = 0, slow = 0, frames = 0, lost = false;
@@ -845,9 +1027,14 @@
     for (const s of scenes) {
       const r = s.stage.getBoundingClientRect();
       if (!s.art || r.bottom < 0 || r.top > innerHeight || !s.h) continue;
-      if (!s.sim) makeSim(s);
+      if (s.wet && !s.sim) makeSim(s);
       if (!s.born) { s.born = now; s.host.classList.add("live-paint"); }
 
+      if (!s.wet) {
+        play(s, r, dt, time, idle);
+        render(s, now, time, r);
+        continue;
+      }
       if (idle) {
         // nobody is touching it, so an invisible brush wanders through
         const at = (t) => [0.5 + 0.36 * Math.sin(t * 0.61 + 1), 0.45 + 0.3 * Math.sin(t * 0.93)];
