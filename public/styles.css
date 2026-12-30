@@ -551,6 +551,36 @@ main .manifesto {
   background: radial-gradient(closest-side, rgba(8, 15, 21, 0.85), rgba(8, 15, 21, 0.5) 60%, transparent);
 }
 
+/* Upright screens: the last picture is shown whole, in the flow of the page. */
+@media (orientation: portrait) {
+  .wet .close .scene {
+    height: auto;
+    margin-bottom: clamp(4.5rem, 14vw, 7rem);
+  }
+
+  .wet .close .stage {
+    position: relative;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    overflow: visible;
+  }
+
+  .wet .close .stage figcaption {
+    inset: 100% 0 auto;
+    margin: 0.8rem 1rem 0;
+    padding: 0;
+    background: none;
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  .wet .close .live {
+    height: auto;
+    margin-top: 0;
+    margin-bottom: clamp(3rem, 10vw, 5rem);
+  }
+}
+
 html:not(.wet) .stage {
   display: contents;
 }

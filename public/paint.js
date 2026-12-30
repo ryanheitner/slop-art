@@ -73,7 +73,7 @@
       mask: () => 0,
     },
     "last-sky": {
-      fx: "wet", kind: 5, focus: [0.5, 0.75], pan: [0.2, 0.7], amp: 0.05, speed: 0.13,
+      fx: "wet", calmOnPhones: true, kind: 5, focus: [0.5, 0.75], pan: [0.2, 0.7], amp: 0.05, speed: 0.13,
       vortices: [[0.36, 0.42, 0.3, -1], [0.78, 0.45, 0.2, 1], [0.1, 0.62, 0.16, 1]],
       drift: () => [0.55, -0.25],
       mask: (x, y) => step(0.74, 0.62, y),
@@ -358,7 +358,7 @@
   const TRICK = `#version 300 es
   precision highp float; precision highp sampler2D;
   in vec2 uv; out vec4 o;
-  uniform sampler2D src; uniform int trick, count;
+  uniform sampler2D src, art; uniform int trick, count;
   uniform float asp, ia, time, held, enter, lod; uniform vec4 crop; uniform vec2 px, light;
   uniform float pluck[48];
   const float PI=3.14159265;
@@ -399,7 +399,16 @@
     vec2 e=(i-vec2(.55,.5))/vec2(.46,.6); float dome=sqrt(max(0.,1.-dot(e,e)));
     vec2 t=s-(light-.5)*dome*vec2(.022,.03)*1.3;
     vec3 c=at(t); vec2 d=px*1.5; float l=luma(c);
+    // past the top and bottom of the picture, its own dark background carries on
+    float round_=i.y-.075*pow((i.x-.52)/.26,2.);
+    float past=1.-smoothstep(0.,.07,round_)*(1.-smoothstep(.86,1.,i.y)); past*=step(1.001,crop.w);
+    vec2 g=mat2(.8,.6,-.6,.8)*i;
+    vec2 b=abs(fract(i*vec2(4.3,.5)+vec2(.13+i.y*.9,.2))*2.-1.), b2=abs(fract(g*vec2(3.1,.61)+vec2(.4,.7))*2.-1.);
+    vec3 wall=mix(texture(art,vec2(.01+b.x*.1,.03+b.y*.94)).rgb,texture(art,vec2(.01+b2.x*.1,.03+b2.y*.94)).rgb,.5);
+    wall*=mix(1.,.4,smoothstep(0.,.7,max(-i.y,i.y-1.)));
+    c=mix(c,wall,past);
     vec3 n=normalize(vec3(-(luma(at(t+vec2(d.x,0.)))-l)*3.-e.x*.55*dome,-(luma(at(t+vec2(0.,d.y)))-l)*3.-e.y*.55*dome,1.));
+    n=normalize(mix(n,vec3(0.,0.,1.),past));
     vec2 v=(light-s)*vec2(asp,1.); float r2=dot(v,v);
     float glow=max(dot(n,normalize(vec3(v,.26))),0.)/(1.+r2*17.)*(.94+.06*sin(time*9.)*sin(time*5.3));
     float room=smoothstep(.12,.4,c.r-c.b)*smoothstep(.40,.45,i.x)*(1.-smoothstep(.77,.81,i.x))*smoothstep(.13,.18,i.y)*(1.-smoothstep(.73,.79,i.y));
@@ -793,7 +802,7 @@
   addEventListener("click", (e) => {
     if (e.target.closest("a, button")) return;
     const s = sceneAt(e.clientX, e.clientY);
-    if (!s || !s.wet) return;
+    if (!s || !s.wet || s.calm) return;
     const r = s.stage.getBoundingClientRect();
     s.blob = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, 0.045 + Math.random() * 0.03, hue++ % 5];
   });
@@ -802,8 +811,12 @@
 
   let quality = Math.min(devicePixelRatio || 1, 1.5);
 
+  const upright = matchMedia("(orientation: portrait)");
+
   const measure = () => {
     for (const s of scenes) {
+      // the whole picture, unpinned, with only its brushstrokes moving (see styles.css)
+      s.calm = !!s.spec.calmOnPhones && upright.matches;
       const w = s.stage.clientWidth, h = s.stage.clientHeight;
       const W = Math.round(w * quality), H = Math.round(h * quality);
       if (s.canvas.width !== W || s.canvas.height !== H) { s.canvas.width = W; s.canvas.height = H; }
@@ -840,8 +853,15 @@
     s.force = null; s.blob = null;
   };
 
-  const cropFor = (s, travel) => {
+  const cropFor = (s, travel, held) => {
+    if (s.calm) return [0, 0, 1, 1];
     const a = s.w / s.h, { ia } = s.art, tall = a < 1;
+    if (tall && s.spec.fx === "lantern") {
+      // tall screens: start on the galleries, then pull back until the whole head fits
+      const t = ease(range(held, 0.3, 0.72)), mix = (p, q) => p + (q - p) * t;
+      const sw = 0.46 * (0.88 / 0.46) ** t, sh = (sw * ia) / a;
+      return [mix(0.6, 0.52) - sw / 2, mix(0.44, 0.5) - sh / 2, sw, sh];
+    }
     const zoom = s.thousand || s.spec.fx === "endless" ? 1 : 1.03 + 0.05 * (1 - travel);
     const sw = (a > ia ? 1 : a / ia) / zoom, sh = (a > ia ? ia / a : 1) / zoom;
     const [p0, p1] = s.spec.pan;
@@ -862,10 +882,11 @@
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.SCISSOR_TEST);
 
-    const reveal = s.hero || !s.wet ? 1 : clamp(enter * 0.55 + held * 1.1 - 0.15);
+    const wet = s.wet && !s.calm;
+    const reveal = s.hero || !wet ? 1 : clamp(enter * 0.55 + held * 1.1 - 0.15);
     const trick = { endless: 0, lantern: 1, strings: 2 }[s.spec.fx];
     const living = !s.thousand || held > 0.74;
-    const crop = cropFor(s, travel);
+    const crop = cropFor(s, travel, held);
     if (trick !== undefined) {
       // the staircase needs its whole picture, not just the part on screen
       const [bw, bh] = trick === 0 ? [s.art.img.naturalWidth, s.art.img.naturalHeight] : [W, H];
@@ -879,7 +900,7 @@
     const whole = trick === 0;
     if (living) {
       use(P.paint);
-      tex("art", 0, s.art.t); tex("flow", 1, s.art.flow); tex("map", 2, s.wet ? s.sim.map.a.t : dry.t);
+      tex("art", 0, s.art.t); tex("flow", 1, s.art.flow); tex("map", 2, wet ? s.sim.map.a.t : dry.t);
       const hasWord = s.hero && word && s.skin;
       tex("word", 3, hasWord ? word.t : s.art.t); tex("skin", 4, hasWord ? s.skin.t : s.art.t);
       gl.uniform4f(U.crop, ...(whole ? [0, 0, 1, 1] : crop));
@@ -887,9 +908,9 @@
       gl.uniform2f(U.light, (pointer.x - rect.left) / rect.width, (pointer.y - rect.top) / rect.height);
       gl.uniform1f(U.asp, whole ? s.art.ia : a); gl.uniform1f(U.time, time); gl.uniform1f(U.amp, s.spec.amp); gl.uniform1f(U.speed, s.spec.speed);
       gl.uniform1f(U.lit, trick === undefined ? pointer.lit : 0); gl.uniform1i(U.kind, s.spec.kind);
-      gl.uniform1f(U.edge, s.hero ? 0.9 : s.wet ? 0 : 2);
+      gl.uniform1f(U.edge, s.hero ? 0.9 : wet ? 0 : 2);
       gl.uniform1f(U.drip, 0.9);
-      gl.uniform1f(U.sweep, s.wet && !s.hero ? reveal : -1);
+      gl.uniform1f(U.sweep, wet && !s.hero ? reveal : -1);
       gl.uniform1i(U.drips, hasWord ? word.drops.length : 0);
       if (hasWord) {
         const birth = 1 - (1 - clamp((now - s.born) / 1700)) ** 3;
@@ -908,6 +929,7 @@
       use(P.trick);
       tex("src", 0, s.buf.t);
       gl.generateMipmap(gl.TEXTURE_2D);
+      tex("art", 1, s.art.t);
       gl.uniform1i(U.trick, trick); gl.uniform1i(U.count, s.count || 48); gl.uniform1fv(U.pluck, s.pluck);
       gl.uniform1f(U.asp, a); gl.uniform1f(U.ia, s.art.ia); gl.uniform1f(U.time, time);
       gl.uniform1f(U.held, held); gl.uniform1f(U.enter, enter);
@@ -1027,10 +1049,10 @@
     for (const s of scenes) {
       const r = s.stage.getBoundingClientRect();
       if (!s.art || r.bottom < 0 || r.top > innerHeight || !s.h) continue;
-      if (s.wet && !s.sim) makeSim(s);
+      if (s.wet && !s.calm && !s.sim) makeSim(s);
       if (!s.born) { s.born = now; s.host.classList.add("live-paint"); }
 
-      if (!s.wet) {
+      if (!s.wet || s.calm) {
         play(s, r, dt, time, idle);
         render(s, now, time, r);
         continue;
