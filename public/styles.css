@@ -160,6 +160,20 @@ figure img {
   height: auto;
 }
 
+.symphony {
+  touch-action: pan-y;
+}
+
+.symphony img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.symphony:focus-visible {
+  outline: 3px solid var(--glow);
+  outline-offset: 6px;
+}
+
 figcaption, small {
   font: italic 1rem/1.4 "Newsreader", Georgia, serif;
   color: var(--muted);
